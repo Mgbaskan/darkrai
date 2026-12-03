@@ -1,6 +1,6 @@
-<h1 align="center">Darkrai — Audio Converter UI Prototype</h1>
+<h1 align="center">Darkrai — Browser MP3 Converter</h1>
 
-<p align="center">A browser-based audio conversion interface experiment with local decoding, playback and a simulated MP3 workflow.</p>
+<p align="center">A browser-based audio converter using the Web Audio API and a real MP3 encoder.</p>
 
 <p align="center">
   <img alt="HTML5" src="https://img.shields.io/badge/HTML5-E34F26?style=flat-square" />
@@ -17,15 +17,15 @@
 
 ## Overview
 
-Darkrai demonstrates a client-side audio processing interface using the Web Audio API. Files are selected and decoded in the browser, with progress feedback and a playback/download interface.
+Darkrai decodes audio locally using the Web Audio API and encodes mono or stereo MP3 data with lamejs. It provides progress feedback, playback and download without a backend.
 
 ## Features
 
 - File picker and drag-and-drop upload area
 - Audio decoding through the browser
-- PCM WAV generation from decoded audio buffers
-- Bitrate selection interface (128–320 kbps)
-- Simulated encoding progress and audio playback
+- Real MP3 encoding using lamejs 1.2.1
+- MP3 bitrate selection (128–320 kbps)
+- Encoding progress and audio playback
 
 ## Run locally
 
@@ -36,15 +36,18 @@ cd darkrai
 
 Open [mp3.html](mp3.html) in a modern browser.
 
-## Important limitation
+## Requirements and limitations
 
-**Real MP3 encoding is not implemented.** The current demo generates WAV data and simulates MP3 encoding; the downloaded file may have an `.mp3` extension despite containing WAV data. Bitrate selection does not produce a real MP3 stream. Input compatibility depends on the browser's decoder.
+- A modern browser and internet access to load the pinned lamejs encoder from jsDelivr.
+- Supported inputs depend on the browser's audio decoder; only mono and stereo audio are accepted.
+- Large files may consume significant browser memory.
+- End-to-end browser conversion has not yet been independently verified.
 
 ## Project structure
 
 | Path | Purpose |
 | --- | --- |
-| [mp3.html](mp3.html) | Interface and audio-processing prototype |
+| [mp3.html](mp3.html) | Interface and audio-processing logic |
 | [LICENSE](LICENSE) | Apache 2.0 license |
 
 ## License
