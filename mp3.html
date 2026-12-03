@@ -251,271 +251,120 @@
         <p class="note">Note: This converter works entirely in your browser. Your files are not uploaded to any server.</p>
     </div>
 
+    <script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
     <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            const fileInput = document.getElementById('fileInput');
-            const uploadArea = document.getElementById('uploadArea');
-            const selectedFile = document.getElementById('selectedFile');
-            const convertBtn = document.getElementById('convertBtn');
-            const progressArea = document.getElementById('progressArea');
-            const progress = document.getElementById('progress');
-            const progressText = document.getElementById('progressText');
-            const statusText = document.getElementById('statusText');
-            const downloadArea = document.getElementById('downloadArea');
-            const downloadBtn = document.getElementById('downloadBtn');
-            const audioPlayer = document.getElementById('audioPlayer');
-            const bitrateSelect = document.getElementById('bitrate');
-            
-            let audioContext;
-            let audioBuffer;
-            let mp3Blob;
-            
-            // Handle file selection
-            fileInput.addEventListener('change', function(e) {
-                if (e.target.files.length > 0) {
-                    const file = e.target.files[0];
-                    selectedFile.textContent = `Selected file: ${file.name}`;
-                    convertBtn.disabled = false;
-                    
-                    // Read and validate the file
-                    readAndValidateFile(file);
-                } else {
-                    selectedFile.textContent = 'No file selected';
-                    convertBtn.disabled = true;
-                }
-            });
-            
-            // Handle drag and drop
-            uploadArea.addEventListener('dragover', function(e) {
-                e.preventDefault();
-                uploadArea.style.backgroundColor = '#f0f4ff';
-                uploadArea.style.borderColor = '#a777e3';
-            });
-            
-            uploadArea.addEventListener('dragleave', function() {
-                uploadArea.style.backgroundColor = '';
-                uploadArea.style.borderColor = '#6e8efb';
-            });
-            
-            uploadArea.addEventListener('drop', function(e) {
-                e.preventDefault();
-                uploadArea.style.backgroundColor = '';
-                uploadArea.style.borderColor = '#6e8efb';
-                
-                if (e.dataTransfer.files.length > 0) {
-                    const file = e.dataTransfer.files[0];
-                    fileInput.files = e.dataTransfer.files;
-                    selectedFile.textContent = `Selected file: ${file.name}`;
-                    convertBtn.disabled = false;
-                    
-                    // Read and validate the file
-                    readAndValidateFile(file);
-                }
-            });
-            
-            // Read and validate the uploaded file
-            function readAndValidateFile(file) {
-                if (!file.type.match('audio.*') && !file.name.match(/\.(wav|m4a|flac|ogg|webm|mp3|mp4)$/i)) {
-                    statusText.textContent = 'Error: Please select a valid audio file.';
-                    statusText.style.color = 'red';
-                    convertBtn.disabled = true;
-                    return;
-                }
-                
-                statusText.textContent = 'File selected. Ready to convert.';
-                statusText.style.color = '#555';
+    document.addEventListener('DOMContentLoaded', () => {
+        const $ = id => document.getElementById(id);
+        const input = $('fileInput'), drop = $('uploadArea'), convert = $('convertBtn');
+        const status = $('statusText'), player = $('audioPlayer'), download = $('downloadBtn');
+        const bitrate = $('bitrate');
+        let selected = null, busy = false, outputUrl = null;
+        function progress(percent, message) {
+            $('progress').style.width = percent + '%';
+            $('progressText').textContent = Math.round(percent) + '%';
+            status.textContent = message;
+        }
+        function resetOutput() {
+            player.pause();
+            player.removeAttribute('src');
+            player.load();
+            download.removeAttribute('href');
+            $('downloadArea').style.display = 'none';
+            if (outputUrl) URL.revokeObjectURL(outputUrl);
+            outputUrl = null;
+        }
+        function select(file) {
+            if (busy) return;
+            resetOutput();
+            selected = null;
+            convert.disabled = true;
+            $('selectedFile').textContent = file ? 'Selected file: ' + file.name : 'No file selected';
+            if (!file) return;
+            if (!(file.type.startsWith('audio/') || /\.(wav|m4a|flac|ogg|webm|mp3|mp4)$/i.test(file.name))) {
+                status.textContent = 'Please select a supported audio file.';
+                status.style.color = 'red';
+                return;
             }
-            
-            // Handle conversion process
-            convertBtn.addEventListener('click', function() {
-                // Disable convert button during conversion
-                convertBtn.disabled = true;
-                
-                // Show progress area
-                progressArea.style.display = 'block';
-                downloadArea.style.display = 'none';
-                
-                // Get the selected file
-                const file = fileInput.files[0];
-                if (!file) return;
-                
-                // Get selected bitrate
-                const bitrate = parseInt(bitrateSelect.value);
-                
-                // Start conversion process
-                convertToMP3(file, bitrate);
-            });
-            
-            // Convert audio file to MP3
-            async function convertToMP3(file, bitrate) {
-                try {
-                    // Initialize audio context
-                    audioContext = new (window.AudioContext || window.webkitAudioContext)();
-                    
-                    // Read file as array buffer
-                    statusText.textContent = 'Reading file...';
-                    const arrayBuffer = await readFileAsArrayBuffer(file);
-                    
-                    // Update progress
-                    updateProgress(25, 'Decoding audio...');
-                    
-                    // Decode audio data
-                    audioBuffer = await audioContext.decodeAudioData(arrayBuffer);
-                    
-                    // Update progress
-                    updateProgress(50, 'Encoding to MP3...');
-                    
-                    // Convert to MP3 using the browser's built-in codecs
-                    const wavBlob = encodeAudioBufferToWav(audioBuffer);
-                    
-                    // In a real implementation, we would use a library like lamejs or a WebAssembly
-                    // build of LAME here to convert WAV to MP3. For this demo, we'll simulate the process.
-                    
-                    // Simulate MP3 encoding
-                    await simulateMP3Encoding(wavBlob, bitrate);
-                    
-                    // Update progress
-                    updateProgress(100, 'Conversion complete!');
-                    
-                    // Show download options
-                    setTimeout(() => {
-                        progressArea.style.display = 'none';
-                        downloadArea.style.display = 'block';
-                        
-                        // Create a blob URL for the "converted" MP3
-                        // In a real implementation, this would be the actual MP3 data
-                        const mp3Url = URL.createObjectURL(wavBlob);
-                        audioPlayer.src = mp3Url;
-                        
-                        // Set up download button
-                        const mp3FileName = file.name.replace(/\.[^/.]+$/, "") + '.mp3';
-                        downloadBtn.textContent = `Download ${mp3FileName}`;
-                        downloadBtn.href = mp3Url;
-                        downloadBtn.download = mp3FileName;
-                    }, 1000);
-                    
-                } catch (error) {
-                    console.error('Conversion error:', error);
-                    statusText.textContent = `Error: ${error.message}`;
-                    statusText.style.color = 'red';
-                    convertBtn.disabled = false;
-                }
+            selected = file;
+            status.style.color = '';
+            status.textContent = 'File selected. Ready to convert.';
+            convert.disabled = false;
+        }
+        input.addEventListener('change', () => select(input.files[0]));
+        drop.addEventListener('dragover', e => { e.preventDefault(); if (!busy) drop.style.backgroundColor = '#f0f4ff'; });
+        drop.addEventListener('dragleave', () => { drop.style.backgroundColor = ''; });
+        drop.addEventListener('drop', e => {
+            e.preventDefault();
+            drop.style.backgroundColor = '';
+            if (!busy) { input.value = ''; select(e.dataTransfer.files[0]); }
+        });
+        function pcm(samples, start, end) {
+            const result = new Int16Array(end - start);
+            for (let i = start; i < end; i++) {
+                const v = Math.max(-1, Math.min(1, samples[i]));
+                result[i - start] = v < 0 ? v * 32768 : v * 32767;
             }
-            
-            // Read file as ArrayBuffer
-            function readFileAsArrayBuffer(file) {
-                return new Promise((resolve, reject) => {
-                    const reader = new FileReader();
-                    reader.onload = () => resolve(reader.result);
-                    reader.onerror = reject;
-                    reader.readAsArrayBuffer(file);
-                });
-            }
-            
-            // Encode AudioBuffer to WAV format
-            function encodeAudioBufferToWav(buffer) {
-                const numChannels = buffer.numberOfChannels;
-                const length = buffer.length * numChannels * 2; // 2 bytes per sample
-                const sampleRate = buffer.sampleRate;
-                
-                // Create WAV header
-                const wavHeader = createWavHeader(length, numChannels, sampleRate);
-                
-                // Interleave the audio data
-                const interleaved = interleaveAudioBuffer(buffer);
-                
-                // Create WAV file Blob
-                const wavData = new Uint8Array(wavHeader.length + interleaved.length);
-                wavData.set(wavHeader, 0);
-                wavData.set(new Uint8Array(interleaved.buffer), wavHeader.length);
-                
-                return new Blob([wavData], { type: 'audio/wav' });
-            }
-            
-            // Create WAV file header
-            function createWavHeader(dataLength, numChannels, sampleRate) {
-                const byteRate = sampleRate * numChannels * 2; // 16-bit samples
-                const blockAlign = numChannels * 2;
-                
-                const header = new Uint8Array(44);
-                const view = new DataView(header.buffer);
-                
-                // RIFF identifier
-                writeString(view, 0, 'RIFF');
-                // RIFF chunk length
-                view.setUint32(4, 36 + dataLength, true);
-                // RIFF type
-                writeString(view, 8, 'WAVE');
-                // Format chunk identifier
-                writeString(view, 12, 'fmt ');
-                // Format chunk length
-                view.setUint32(16, 16, true);
-                // Sample format (raw PCM)
-                view.setUint16(20, 1, true);
-                // Channel count
-                view.setUint16(22, numChannels, true);
-                // Sample rate
-                view.setUint32(24, sampleRate, true);
-                // Byte rate (sample rate * block align)
-                view.setUint32(28, byteRate, true);
-                // Block align (channel count * bytes per sample)
-                view.setUint16(32, blockAlign, true);
-                // Bits per sample
-                view.setUint16(34, 16, true);
-                // Data chunk identifier
-                writeString(view, 36, 'data');
-                // Data chunk length
-                view.setUint32(40, dataLength, true);
-                
-                return header;
-            }
-            
-            // Write string to DataView
-            function writeString(view, offset, string) {
-                for (let i = 0; i < string.length; i++) {
-                    view.setUint8(offset + i, string.charCodeAt(i));
-                }
-            }
-            
-            // Interleave audio channels
-            function interleaveAudioBuffer(buffer) {
-                const numChannels = buffer.numberOfChannels;
-                const length = buffer.length * numChannels;
-                const result = new Float32Array(length);
-                
-                for (let channel = 0; channel < numChannels; channel++) {
-                    const channelData = buffer.getChannelData(channel);
-                    for (let i = 0; i < buffer.length; i++) {
-                        result[i * numChannels + channel] = channelData[i];
+            return result;
+        }
+        convert.addEventListener('click', async () => {
+            if (!selected || busy) return;
+            busy = true;
+            convert.disabled = input.disabled = bitrate.disabled = true;
+            resetOutput();
+            $('progressArea').style.display = 'block';
+            status.style.color = '';
+            let context;
+            try {
+                if (!window.lamejs || !window.lamejs.Mp3Encoder) throw new Error('MP3 encoder failed to load. Check your network connection.');
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContextClass) throw new Error('Web Audio API is unavailable.');
+                context = new AudioContextClass({sampleRate: 44100});
+                progress(5, 'Decoding audio...');
+                const audio = await context.decodeAudioData(await selected.arrayBuffer());
+                if (audio.numberOfChannels > 2) throw new Error('Only mono and stereo audio are supported.');
+                const rate = Number(bitrate.value);
+                if (![128, 192, 256, 320].includes(rate)) throw new Error('Invalid bitrate.');
+                const channels = audio.numberOfChannels;
+                const encoder = new window.lamejs.Mp3Encoder(channels, audio.sampleRate, rate);
+                const left = audio.getChannelData(0);
+                const right = channels === 2 ? audio.getChannelData(1) : null;
+                const chunks = [];
+                const block = 1152;
+                for (let i = 0; i < audio.length; i += block) {
+                    const end = Math.min(i + block, audio.length);
+                    const l = pcm(left, i, end);
+                    const bytes = right ? encoder.encodeBuffer(l, pcm(right, i, end)) : encoder.encodeBuffer(l);
+                    if (bytes.length) chunks.push(new Uint8Array(bytes));
+                    if (i % (block * 64) === 0) {
+                        progress(10 + 85 * end / audio.length, 'Encoding MP3...');
+                        await new Promise(resolve => setTimeout(resolve, 0));
                     }
                 }
-                
-                // Convert to 16-bit PCM
-                const pcm16 = new Int16Array(length);
-                for (let i = 0; i < length; i++) {
-                    const s = Math.max(-1, Math.min(1, result[i]));
-                    pcm16[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
-                }
-                
-                return pcm16;
-            }
-            
-            // Simulate MP3 encoding (in a real app, this would use a proper encoder)
-            async function simulateMP3Encoding(wavBlob, bitrate) {
-                // This is a simulation - in a real app, you would use a library like lamejs
-                for (let i = 60; i <= 100; i++) {
-                    await new Promise(resolve => setTimeout(resolve, 50));
-                    updateProgress(i, `Encoding to MP3 at ${bitrate} kbps...`);
-                }
-            }
-            
-            // Update progress bar and text
-            function updateProgress(value, text) {
-                progress.style.width = value + '%';
-                progressText.textContent = Math.round(value) + '%';
-                statusText.textContent = text;
+                const tail = encoder.flush();
+                if (tail.length) chunks.push(new Uint8Array(tail));
+                const blob = new Blob(chunks, {type: 'audio/mpeg'});
+                if (!blob.size) throw new Error('Encoder produced an empty file.');
+                outputUrl = URL.createObjectURL(blob);
+                player.src = outputUrl;
+                const name = selected.name.replace(/\.[^/.]+$/, '') + '.mp3';
+                download.href = outputUrl;
+                download.download = name;
+                download.textContent = 'Download ' + name;
+                $('downloadArea').style.display = 'block';
+                progress(100, 'MP3 encoding complete.');
+            } catch (error) {
+                resetOutput();
+                status.style.color = 'red';
+                progress(0, 'Conversion failed: ' + error.message);
+            } finally {
+                if (context) await context.close().catch(() => {});
+                busy = false;
+                input.disabled = bitrate.disabled = false;
+                convert.disabled = !selected;
             }
         });
+        window.addEventListener('pagehide', () => { if (outputUrl) URL.revokeObjectURL(outputUrl); });
+    });
     </script>
 </body>
 </html>
